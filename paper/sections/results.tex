@@ -1,0 +1,39 @@
+\section{Results and Discussion}
+\subsection{Held-out video performance}
+Table~\ref{tab:video} compares the two heads at seed 42. Adding CBAM raised balanced accuracy by 4.69 percentage points. The largest change was specificity, while average precision fell slightly.
+\begin{table}[H]
+\centering\small
+\caption{Seed-42 video test metrics (\%) on 120 c23 videos. Differences use unrounded scores.}
+\label{tab:video}
+\begin{tabular}{lrrr}
+\toprule
+Metric & Xception & +CBAM & $\Delta$ (pp)\\
+\midrule
+Accuracy & 62.50 & 65.00 & +2.50\\
+Precision & 82.28 & 84.62 & +2.34\\
+Recall & 67.71 & 68.75 & +1.04\\
+F1 & 74.29 & 75.86 & +1.58\\
+ROC-AUC & 60.50 & 61.50 & +1.00\\
+Specificity & 41.67 & 50.00 & +8.33\\
+Balanced accuracy & 54.69 & 59.38 & +4.69\\
+Average precision & 84.63 & 84.43 & -0.21\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:confusion} shows the decisions behind these changes. CBAM correctly classified 78 of 120 videos versus 75 for Xception. It recovered two additional originals and one additional manipulated video. The 80\% fake prevalence makes accuracy alone misleading: predicting every video as fake gives 80\% accuracy and 50\% balanced accuracy.
+\begin{table}[H]
+\centering\small
+\caption{Video confusion counts at threshold 0.5 (seed 42).}
+\label{tab:confusion}
+\begin{tabular}{lrrrr}
+\toprule
+Model & TN & FP & FN & TP\\
+\midrule
+Xception & 10 & 14 & 31 & 65\\
++CBAM & 12 & 12 & 30 & 66\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\input{sections/c23_pilot}
