@@ -1,0 +1,49 @@
+name: Conference paper
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'paper/**'
+      - 'styles/**'
+      - 'templates/**'
+      - 'editor/**'
+      - 'conference/**'
+      - '**/*.pdf'
+      - '**/*.pptx'
+      - '**/*.txt'
+      - '**/*.docm'
+      - '.github/workflows/conference-paper.yml'
+permissions:
+  contents: read
+concurrency:
+  group: conference-paper-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  manuscript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install publishing tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends latexmk texlive-latex-extra texlive-pictures texlive-fonts-recommended poppler-utils
+      - name: Compile and check page count and references
+        run: |
+          rm -f build/conference_paper.pdf
+          bash conference/build.sh
+      - name: Refresh rule extracts, source hashes and active context
+        run: python3 conference/consolidate.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: conference-paper
+          path: |
+            build/conference_paper.pdf
+            conference/RULES_CONSOLIDATED.md
+            conference/ACTIVE_CONTEXT_PROMPT.md
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: typesetting-log
+          path: build/conference_paper.log
+          if-no-files-found: ignore
