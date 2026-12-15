@@ -1,55 +1,34 @@
-\documentclass[conference]{IEEEtran}
+\documentclass{svproc}
 
-\usepackage{cite}
+% Keep the supplied type area and center it on the specified proceedings trim.
+\usepackage[paperwidth=155mm,paperheight=235mm,textwidth=122mm,textheight=193mm,centering]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{float}
 \usepackage{url}
+\def\UrlFont{\rmfamily}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta,positioning}
 \graphicspath{{figures/}}
 
 \begin{document}
 
-\title{DeepFake Video Detection Using Attention-Based Convolutional Neural Network}
-
-\author{
-\IEEEauthorblockN{1\textsuperscript{st} S. Harivallabha Sai}
-\IEEEauthorblockA{\textit{CVR College of Engineering}\\
-\textit{(Affiliated to JNTUH)}\\
-Hyderabad, India\\
-vallabha1243@gmail.com}
-\and
-\IEEEauthorblockN{2\textsuperscript{nd} G. Shruthi}
-\IEEEauthorblockA{\textit{CVR College of Engineering}\\
-\textit{(Affiliated to JNTUH)}\\
-Hyderabad, India\\
-guvalashruthi@gmail.com}
-\and
-\IEEEauthorblockN{3\textsuperscript{rd} D. Sohan}
-\IEEEauthorblockA{\textit{CVR College of Engineering}\\
-\textit{(Affiliated to JNTUH)}\\
-Hyderabad, India\\
-dsohan9999@gmail.com}
-\and
-\IEEEauthorblockN{4\textsuperscript{th} Ch.Bhavani}
-\IEEEauthorblockA{\textit{CVR College of Engineering}\\
-\textit{(Affiliated to JNTUH)}\\
-Hyderabad, India\\
-chbhavani99@gmail.com}
-}
-
+\mainmatter
+\pagestyle{empty}
+\title{Deepfake Video Detection Using Attention-Based XceptionNet with CBAM}
+\subtitle{An Empirical Evaluation of Channel and Spatial Attention on FaceForensics++}
+\titlerunning{Evaluating CBAM on FaceForensics++}
+% [TODO: Confirm all four authors' full publication names, order, English department and affiliation, and corresponding author against METEOR.]
+\author{S. Harivallabha Sai\inst{1}$^{*}$ \and G. Shruthi\inst{1} \and D. Sohan\inst{1} \and Ch. Bhavani\inst{1}}
+\authorrunning{S. Harivallabha Sai et al.}
+\institute{CVR College of Engineering, Hyderabad, India\\
+Corresponding author: \email{vallabha1243@gmail.com}}
 \maketitle
-\raggedbottom
-
 \begin{abstract}
-We compare Xception with and without channel and spatial attention for deepfake detection. The pilot used 440 videos from official c23 partitions covering four manipulation families. On 120 held-out videos at seed 42, CBAM increased ROC-AUC from 0.6050 to 0.6150 and accuracy from 62.5\% to 65.0\%. The paired source-bootstrap interval for the ROC-AUC difference included zero. Across three training seeds on the same subset, mean ROC-AUC was 0.6089 for Xception and 0.6027 with CBAM. The evidence does not establish a consistent discrimination gain from attention. External generalization remains untested.
+We evaluate whether channel and spatial attention improves video discrimination when the features are held fixed. We compare two classifiers using the same frozen Xception backbone, one with a convolutional block attention module and one without. The pilot comprises 440 videos from official FaceForensics++ c23 partitions and covers four manipulation families. We average predictions over four face crops per video and select checkpoints using validation video performance. On 120 held-out videos at seed 42, attention increased the area under the receiver operating characteristic curve from 0.6050 to 0.6150 and accuracy from 62.5\% to 65.0\%. A paired bootstrap interval accounting for the twelve test source pairs included zero for the discrimination difference. Across three seeds on the same subset, mean video discrimination slightly favored the baseline. These results show that the apparent benefit of attention depends on the training seed and motivate evaluation on additional source pairs and independently collected videos.
+\keywords{deepfake detection, CBAM, video forensics}
 \end{abstract}
-
-\begin{IEEEkeywords}
-deepfake detection, attention mechanisms, CBAM, video forensics, media authentication
-\end{IEEEkeywords}
 
 \input{sections/introduction}
 \input{sections/related_work}
@@ -58,7 +37,8 @@ deepfake detection, attention mechanisms, CBAM, video forensics, media authentic
 \input{sections/results}
 \input{sections/conclusion}
 
-\bibliographystyle{IEEEtran}
+% [TODO: Insert author-approved funding and competing-interests declarations before the references.]
+\bibliographystyle{spmpsci}
 \bibliography{references}
 
 \end{document}

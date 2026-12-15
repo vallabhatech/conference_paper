@@ -1,7 +1,7 @@
 \section{Methodology}
 
 \subsection{System Overview}
-Given an input video, the system samples frames, detects and crops faces, normalizes the crops, and applies a CNN with CBAM to obtain frame-level scores. The valid frame scores are aggregated into a video-level prediction. The c23 pilot includes qualitative Grad-CAM examples. The backend visualization service is a proposed extension. CBAM operates on feature channels and spatial locations within a frame; it is not a temporal-attention module.
+Given an input video, the system samples frames, detects and crops faces, normalizes the crops, and applies a CNN with CBAM to obtain frame-level scores. The valid frame scores are aggregated into a video-level prediction. The c23 pilot includes qualitative Grad-CAM examples. CBAM operates on feature channels and spatial locations within a frame; it is not a temporal-attention module.
 
 Figure~\ref{fig:architecture} shows where the two heads differ and how their frame scores become a video decision.
 \begin{figure}[H]
@@ -25,17 +25,8 @@ flow/.style={-{Latex[length=1.4mm]}}]
 \end{figure}
 
 \subsection{Video Sampling and Preprocessing}
-Let a video be represented by the sampled frames $V=\{I_t\}_{t=1}^{T}$, where $T$ is the number of sampled frames. A face detector $\mathcal{D}$ and alignment/cropping operator $\mathcal{A}$ produce the facial input
-\begin{equation}
-    F_t=\mathcal{A}(\mathcal{D}(I_t)).
-    \label{eq:face-preprocessing}
-\end{equation}
-The pilot uses cached face crops; the original detector, alignment procedure and failed-detection policy are unverified. Raw-video cropping is a separate proposed deployment step. After resizing, a pixel value $x_{c,u,v}\in[0,255]$ may be scaled and standardized channel-wise as
-\begin{equation}
-    \tilde{x}_{c,u,v}=\frac{x_{c,u,v}/255-\mu_c}{\sigma_c},
-    \label{eq:normalization}
-\end{equation}
-where $\mu_c$ and $\sigma_c$ are the selected channel mean and standard deviation; setting $\mu_c=0$ and $\sigma_c=1$ gives simple scaling to $[0,1]$. The experiment resizes face crops to $192\times192$ for frozen-backbone feature extraction.
+The experiment starts from cached face crops. We resize each crop to $192\times192$ before feature extraction. The cache does not document the original face detector, alignment procedure or handling of failed detections. Reproducing the pipeline from raw video therefore requires additional preprocessing records.
+% [TODO: Supply cache provenance, detector, alignment, normalization and failed-detection policy.]
 
 \subsection{CNN Feature Extraction and CBAM}
 A convolutional layer maps an input feature tensor $X$ to output feature maps $Y$; for output channel $o$,
@@ -44,7 +35,7 @@ A convolutional layer maps an input feature tensor $X$ to output feature maps $Y
     K_{o,c,m,n}X_{c,i+m,j+n}+b_o,
     \label{eq:convolution}
 \end{equation}
-where $K$ and $b$ denote learned kernels and biases. A rectified linear unit applies $\operatorname{ReLU}(z)=\max(0,z)$. The implementation uses ImageNet-pretrained Xception \cite{chollet2017xception} (\texttt{legacy\_xception.tf\_in1k} in timm). CBAM acts on the final 2,048-channel feature tensor returned by the backbone, before spatial global average pooling and a two-output linear classifier. The baseline replaces CBAM with an identity mapping. The channel MLP uses reduction ratio 16 and bias-free $1\times1$ convolutions; spatial attention uses a bias-free $7\times7$ convolution. The resulting parameter counts are reported in Section V.
+where $K$ and $b$ denote learned kernels and biases. A rectified linear unit applies $\operatorname{ReLU}(z)=\max(0,z)$. The implementation uses ImageNet-pretrained Xception \cite{chollet2017xception} (\texttt{legacy\_xception.tf\_in1k} in timm). CBAM acts on the final 2,048-channel feature tensor returned by the backbone, before spatial global average pooling and a two-output linear classifier. The baseline replaces CBAM with an identity mapping. The channel MLP uses reduction ratio 16 and bias-free $1\times1$ convolutions; spatial attention uses a bias-free $7\times7$ convolution. Table~\ref{tab:cost} gives the parameter counts.
 
 For an intermediate feature tensor $F\in\mathbb{R}^{C\times H\times W}$, CBAM first computes channel attention using spatial average and maximum pooling and a shared multilayer perceptron:
 \begin{equation}
@@ -95,5 +86,3 @@ For target class $c$, let $A^k$ denote the $k$-th feature map of a selected conv
 \end{equation}
 The c23 pilot overlays the heatmap on the corresponding crop. Each heatmap indicates image regions that influence the model score; it is not independent evidence that those regions contain a manipulation artifact \cite{selvaraju2017gradcam}.
 
-\subsection{Application Architecture}
-The application is organized into a video-upload frontend, a FastAPI service, video and face preprocessing, model inference, Grad-CAM generation, and a result dashboard. The service packages the predicted label, confidence score, and visualization for the frontend. This architecture describes the intended end-to-end workflow; deployment performance, supported file limits, and operational behavior should be reported after they are verified in the running application.

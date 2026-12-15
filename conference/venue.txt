@@ -1,0 +1,10 @@
+ICCNOVA 2027 author guidelines, checked 2026-12-16
+https://nrcmec.org/ICCNOVA-2027/index.php (For Authors; Important Dates)
+English PDF, 8–12 pages, using the Atlantis Press / Springer Nature template.
+Title, abstract, keywords, methodology, results and references required.
+Submit via METEOR with complete author/affiliation metadata; three or more reviewers.
+Original unpublished manuscripts only; concurrent consideration elsewhere is excluded.
+Similarity screening includes self-plagiarism. No numeric threshold published here.
+Disclose funding sources and conflicts. At least one accepted-paper author must register and present.
+Full papers: 15 Dec 2026, 23:59 IST; final revised papers: 25 Jan 2027, 23:59 IST after acceptance.
+This page does not specify a blind-review policy, a LaTeX filename, or a class name.
