@@ -1,12 +1,12 @@
 \section{Introduction}
 
-The growing quality and accessibility of deep-learning-based face manipulation have made it increasingly difficult to distinguish authentic videos from manipulated content by visual inspection alone. Deepfakes can be misused for misinformation, impersonation fraud, and non-consensual content, while uncertainty about authenticity can also undermine trust in genuine media. These risks motivate practical detection methods for digital forensics, journalism, cybersecurity, and content moderation.
+The advent of user friendly face swap synthesis softwares has enabled creation of deepfake media which can easily fool humans. Deepfakes can be used for malicious intent like cyber bullying and creation of revenge pornography. They can also create loss of faith in public with respect to digital media as people fear deepfake versions of authentic media in circulation. Hence efficient, reliable deepfake video classification models are the need of the hour.
 
-CNN-based detectors learn visual representations from facial images and video frames. However, subtle manipulation traces may be concentrated around facial regions such as the eyes, mouth, and blending boundaries. A conventional CNN does not explicitly encode which spatial features should receive greater emphasis. In addition, measured performance depends on manipulation types, dataset composition, split design, compression, and evaluation protocol. Strong results on one benchmark alone do not establish generalization to other datasets or real-world video conditions.
+Models developed so far mainly evaluate the face regions in video frames. Deepfakes typically have facial modifications made around the mouth and eyes, which usually go unnoticed by facial detection CNNs because of the location and level of detail of the changes made. Additionally existing deepfake detection models can give varying performance on various deepfake synthesis softwares and even with the same software on different datasets of deepfakes, and level of compression of video frames. Thus researchers evaluate their proposed model on individual datasets and general results cannot be made from these evaluations.
 
-We compare two frame classifiers built on Xception. One adds CBAM to the frozen backbone. The other uses the same features directly. Facial images are classified independently and their probabilities are averaged at video level. The contributions of this work are:
+In this work we modify an existing model with the Xception architecture to recognize deepfake videos. This model has been enhanced further with the introduction of Convolutional Block Attention Module (CBAM) to focus the architecture on specific features of interest. Finally, deepfake videos are classified after aggregating frame predictions. Additionally we also demonstrate the following in this work:
 \begin{itemize}
-    \item An implementation of channel and spatial attention after Xception feature extraction, with an otherwise matched no-attention baseline.
-    \item A comparison on official FF++ c23 partitions covering four manipulation families, with frame- and video-level evaluation.
-    \item An assessment of training-seed variability, source-pair bootstrap uncertainty, JPEG recompression and qualitative Grad-CAM examples.
+    \item Integration of channel and spatial attention mechanisms with the Xception network based model.
+    \item Verification on all the four classes of manipulation, of the FF++ c23 partition at both, frame as well as video level.
+    \item Analysis on individual sources, manipulation types, and computational overhead of single seed training.
 \end{itemize}

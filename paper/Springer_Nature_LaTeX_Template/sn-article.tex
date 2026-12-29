@@ -1,0 +1,240 @@
+% ICHCSC 2027 anonymous review manuscript.
+% Based on the Springer Nature template linked by the conference.
+\documentclass[pdflatex,sn-mathphys-num]{sn-jnl}
+\usepackage{lmodern}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\raggedbottom
+\hypersetup{pdfauthor={},pdftitle={DeepFake Video Detection Using Attention-Based Convolutional Neural Network}}
+\begin{document}
+\title[Deepfake Video Detection]{DeepFake Video Detection Using Attention-Based Convolutional Neural Network}
+% Author names and affiliations intentionally omitted for double-blind review.
+\abstract{We compare Xception with and without channel and spatial attention for deepfake video detection on official FaceForensics++ c23 partitions. The completed run retained 4,999 videos and 49,990 frames across four manipulation families. On 699 held-out videos, both models achieved 86.55\% accuracy. Xception obtained ROC-AUC 0.9229 and F1 0.9170; Xception with CBAM obtained ROC-AUC 0.9204 and F1 0.9173. Paired source-pair bootstrap intervals for accuracy, F1 and ROC-AUC differences included zero. Averaging ten frame probabilities improved ROC-AUC for both models, while NeuralTextures remained the most difficult manipulation family. These single-seed results do not establish an attention benefit or cross-dataset generalization.}
+\keywords{deepfake detection, attention mechanisms, CBAM, video forensics, media authentication}
+\maketitle
+
+\section{Introduction}
+
+Realistic facial manipulation creates risks for media verification and motivates automated deepfake detection. CNNs can learn facial forgery cues, while attention may emphasize informative channels and image regions. However, performance depends on manipulation type, compression, preprocessing and split design. High in-domain scores alone do not establish transfer to new datasets or real-world videos.
+
+This paper evaluates a frame-based Xception detector augmented with CBAM against a matched Xception baseline. Facial images are classified independently and their probabilities are averaged at video level. The contributions of this work are:
+\begin{itemize}
+    \item An implementation of channel and spatial attention after Xception feature extraction, with an otherwise matched no-attention baseline.
+    \item A comparison on official FF++ c23 partitions covering four manipulation families, with frame- and video-level evaluation.
+    \item A source-pair bootstrap analysis, manipulation-family comparison and computational-cost assessment, with explicit single-seed limitations.
+\end{itemize}
+
+\section{Related Work}
+FaceForensics++ provides 1,000 original and 4,000 manipulated videos across Deepfakes, Face2Face, FaceSwap and NeuralTextures, with multiple compression settings \cite{rossler2019faceforensics}. This study uses its official c23 partitions. Celeb-DF (v2) provides a distinct distribution for future external evaluation \cite{li2020celebdf}; no Celeb-DF score is reported. DeepfakeBench, DF40, Deepfake-Eval-2024 and a 14-dataset generalization study emphasize standardized protocols and broader manipulation coverage \cite{yan2023deepfakebench,yan2024df40,chandra2025deepfakeeval,yermakov2026generalizes}. Those benchmarks contextualize the present work but are not evaluated here.
+
+Xception uses depthwise separable convolutions \cite{chollet2017xception}; residual networks use identity shortcuts \cite{he2016deep}, and MesoNet targets compact facial forgery detection \cite{afchar2018mesonet}. We compare Xception heads under a shared protocol rather than claiming superiority over detectors evaluated on different samples.
+
+CBAM sequentially applies channel and spatial attention \cite{woo2018cbam}. Grad-CAM visualizes class-sensitive image regions \cite{selvaraju2017gradcam}, but the current run includes no heatmaps. Neither technique is new. The contribution is a matched empirical comparison with source-pair uncertainty, frame aggregation and manipulation-family analysis. Cross-dataset transfer, multi-seed reproducibility and further robustness testing remain open.
+
+\section{Methodology}
+
+\subsection{System Overview}
+Given an input video, the system samples frames, detects and crops faces, normalizes the crops, and applies a CNN with CBAM to obtain frame-level scores. The valid frame scores are aggregated into a video-level prediction. Grad-CAM is described as an interpretability extension; this run exports no heatmaps. The backend visualization service is a proposed extension. CBAM operates on feature channels and spatial locations within a frame; it is not a temporal-attention module.
+
+Figure~\ref{fig:architecture} shows where the two heads differ and how their frame scores become a video decision.
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=3mm and 4mm,
+box/.style={draw,rounded corners=1pt,align=center,font=\footnotesize,inner sep=4pt},
+flow/.style={-{Latex[length=1.4mm]}}]
+\node[box] (x) {Face crops\\Xception features};
+\node[box,below left=4mm and 1mm of x.south] (base) {Baseline\\Identity};
+\node[box,below right=4mm and 1mm of x.south] (att) {CBAM\\Channel and spatial attention};
+\node[box,below=19mm of x] (head) {Global pooling and linear classifier\\Frame fake probability};
+\node[box,below=of head] (video) {Mean over ten frames\\Video decision at 0.5};
+\draw[flow] (x.south) -- (base.north);
+\draw[flow] (x.south) -- (att.north);
+\draw[flow] (base.south) -- (head.north west);
+\draw[flow] (att.south) -- (head.north east);
+\draw[flow] (head) -- (video);
+\end{tikzpicture}
+\caption{Matched Xception heads and video-level aggregation in the FF++ c23 experiment.}
+\label{fig:architecture}
+\end{figure}
+
+\subsection{Video Sampling and Preprocessing}
+The exported manifest records ten face frames per retained video. Inputs are resized to $299\times299$. The coverage file records usable and excluded videos, but the archive does not include the face detector, alignment implementation, normalization constants or sample-selection code. These preprocessing details remain to be verified against the training notebook; the manifest alone cannot reconstruct the face crops.
+
+\subsection{CNN Feature Extraction and CBAM}
+The implementation uses ImageNet-pretrained Xception \cite{chollet2017xception} (\texttt{legacy\_xception.tf\_in1k} in timm). CBAM acts on the final 2,048-channel feature tensor returned by the backbone, before spatial global average pooling and a two-output linear classifier. The baseline replaces CBAM with an identity mapping. The channel MLP uses reduction ratio 16 and bias-free $1\times1$ convolutions; spatial attention uses a bias-free $7\times7$ convolution. The resulting parameter counts are reported in Section~\ref{sec:results}.
+
+For an intermediate feature tensor $F\in\mathbb{R}^{C\times H\times W}$, CBAM first computes channel attention using spatial average and maximum pooling and a shared multilayer perceptron:
+\begin{equation}
+    \begin{aligned}
+        M_c(F)&=\sigma\!\left(\operatorname{MLP}(\operatorname{AvgPool}(F))\right.\\
+        &\qquad\left.+\operatorname{MLP}(\operatorname{MaxPool}(F))\right),\\
+        F'&=M_c(F)\otimes F.
+    \end{aligned}
+    \label{eq:channel-attention}
+\end{equation}
+Here $\sigma$ is the sigmoid function, and $\otimes$ denotes broadcast element-wise multiplication. Channel attention reweights feature channels. Spatial attention then computes a two-dimensional attention map:
+\begin{equation}
+    \begin{aligned}
+        M_s(F')&=\sigma\!\left(f^{7\times7}
+        [\operatorname{AvgPool}_c(F');\operatorname{MaxPool}_c(F')]\right),\\
+        F''&=M_s(F')\otimes F'.
+    \end{aligned}
+    \label{eq:spatial-attention}
+\end{equation}
+Here pooling is across channels, $[\,;\,]$ denotes concatenation, and $f^{7\times7}$ is a convolution with a $7\times7$ kernel. Thus channel attention addresses which features are informative, while spatial attention addresses where they are informative within a frame. These equations describe CBAM and do not imply that it models relationships across video frames.
+
+\subsection{Training Objective}
+For binary classification, let $y_i\in\{0,1\}$ be the label and $p_i$ the predicted probability of the fake class for training example $i$. The model minimizes weighted two-class cross-entropy on the head logits. Real and fake examples receive weights of 2.5 and 0.625, respectively. The recorded schedule comprises three head-training epochs followed by two fine-tuning epochs. The exact set of unfrozen backbone layers is not recorded in the export.
+
+\subsection{Inference}
+After CBAM refinement, global average pooling produces a feature vector $h_t$. A two-output linear classifier produces logits $z_{t,0}$ and $z_{t,1}$. The fake-class score is
+\begin{equation}
+    p_t=\frac{\exp(z_{t,1})}{\exp(z_{t,0})+\exp(z_{t,1})}.
+    \label{eq:frame-probability}
+\end{equation}
+The score is a model probability estimate, not proof of manipulation. Let $\mathcal{T}_v$ be the set of valid sampled frames for video $v$, with $N_v=|\mathcal{T}_v|$. Mean-probability aggregation gives
+\begin{equation}
+    P_v=\frac{1}{N_v}\sum_{t\in\mathcal{T}_v}p_t,\qquad
+    \hat{y}_v=\mathbb{1}[P_v\geq\tau],
+    \label{eq:video-aggregation}
+\end{equation}
+where $\tau=0.5$ is fixed for both models. Each retained video has ten frame predictions. The exported configuration specifies a threshold of 0.5.
+
+\section{Experimental Setup}
+\subsection{Dataset and partitions}
+The completed run uses official FaceForensics++ c23 partitions with originals, Deepfakes, Face2Face, FaceSwap and NeuralTextures. The manifest contains 4,999 videos and 49,990 retained frames. Each usable video contributes ten frames. Source-pair identifiers are disjoint across training, validation and test partitions (360, 70 and 70 pairs, respectively). This check establishes source-pair separation in the supplied metadata, not independently verified identity disjointness.
+
+\begin{table}[htbp]
+\centering\small
+\caption{Retained FF++ c23 samples in the completed run.}
+\label{tab:datasets}
+\begin{tabular}{lrrrr}\toprule
+Split & Real & Fake & Videos & Frames\\\midrule
+Train & 720 & 2880 & 3600 & 36000\\
+Validation & 140 & 560 & 700 & 7000\\
+Test & 140 & 559 & 699 & 6990\\
+Total & 1000 & 3999 & 4999 & 49990\\\bottomrule
+\end{tabular}
+\end{table}
+The coverage record marks Deepfakes video 842\_714 unusable, with only two face frames; it is absent from the manifest. Thus the test set contains 139 Deepfakes videos and 140 videos in each other category. The configuration disables strict target enforcement. The face-detector implementation and exact eligibility rule are not included in the exported records.
+
+\subsection{Training and evaluation protocol}
+Inputs are resized to $299\times299$. The configuration specifies seed 42 for data and training, batch size eight, three head-training epochs and two fine-tuning epochs, with real/fake class weights 2.5/0.625. The histories contain all five epochs for each model. Evaluation averages ten fake-class frame probabilities per video and uses threshold 0.5. Runs used a Tesla T4, PyTorch 2.14.1+cu130 and timm 1.0.32. The export does not specify optimizer, learning rates, unfrozen layers or checkpoint-selection code; these details must be recovered from the training notebook before full reproduction. No external dataset was evaluated.
+
+\section{Results and Discussion}\label{sec:results}
+\subsection{Video-level performance and ablation}
+Table~\ref{tab:video} reports the matched no-attention comparison. Both models correctly classified 605 of 699 videos. CBAM recovered two additional fake videos but misclassified two additional originals, giving unchanged accuracy, slightly higher recall and F1, and lower specificity and ROC-AUC. Predicting every video as fake would yield 79.97\% accuracy; balanced accuracy is therefore also reported.
+\begin{table}[htbp]
+\centering\small
+\caption{Video test metrics (\%); differences use unrounded predictions.}
+\label{tab:video}
+\begin{tabular}{lrrr}\toprule
+Metric & Xception & +CBAM & $\Delta$ (pp)\\\midrule
+Accuracy & 86.55 & 86.55 & 0.00\\
+Precision & 90.58 & 90.29 & -0.28\\
+Recall & 92.84 & 93.20 & +0.36\\
+F1 & 91.70 & 91.73 & +0.03\\
+ROC-AUC & 92.29 & 92.04 & -0.26\\
+Specificity & 61.43 & 60.00 & -1.43\\
+Balanced accuracy & 77.14 & 76.60 & -0.54\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[htbp]
+\centering\small
+\caption{Video confusion counts at threshold 0.5. Fake is positive.}
+\label{tab:confusion}
+\begin{tabular}{lrrrr}\toprule
+Model & TN & FP & FN & TP\\\midrule
+Xception & 86 & 54 & 40 & 519\\
++CBAM & 84 & 56 & 38 & 521\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.48\linewidth]{figures/full-20261222/xception_confusion.png}\hfill
+\includegraphics[width=.48\linewidth]{figures/full-20261222/xception_cbam_confusion.png}
+\caption{Exported video confusion matrices: Xception (left), CBAM (right).}
+\end{figure}
+
+\subsection{Source-pair uncertainty and seed coverage}
+The supplied bootstrap table reports 2,000 valid draws over 70 test source pairs. Table~\ref{tab:ci} gives the paired intervals. All difference intervals include zero, so these data do not establish that CBAM improves performance. Individual ROC-AUC intervals are [0.9009, 0.9437] for Xception and [0.8987, 0.9396] for CBAM. These intervals describe test-sample uncertainty, not variation across training seeds. The file named repeated-seed summary contains only one observation per model and no standard deviation; multi-seed robustness is unmeasured for this run.
+\begin{table}[htbp]
+\centering\small
+\caption{CBAM minus baseline: paired 95\% bootstrap intervals (pp).}
+\label{tab:ci}
+\begin{tabular}{lrrr}\toprule
+Metric & Difference & Lower & Upper\\\midrule
+Accuracy & 0.00 & -1.29 & 1.43\\
+F1 & 0.03 & -0.75 & 0.90\\
+ROC-AUC & -0.26 & -0.99 & 0.48\\\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Frame aggregation and manipulation families}
+Averaging frame probabilities increased ROC-AUC from 0.8774 to 0.9229 for Xception and from 0.8721 to 0.9204 for CBAM. These gains compare two evaluation units on the same videos, rather than independent experiments.
+\begin{table}[htbp]
+\centering\small
+\caption{Frame (6,990 samples) and video (699 samples) metrics (\%).}
+\label{tab:levels}
+\begin{tabular}{llrrr}\toprule
+Model & Unit & Accuracy & F1 & ROC-AUC\\\midrule
+Xception & frame & 84.62 & 90.39 & 87.74\\
+Xception & video & 86.55 & 91.70 & 92.29\\
++CBAM & frame & 83.92 & 89.92 & 87.21\\
++CBAM & video & 86.55 & 91.73 & 92.04\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.48\linewidth]{figures/full-20261222/roc.png}\hfill
+\includegraphics[width=.48\linewidth]{figures/full-20261222/per_manipulation_auc.png}
+\caption{Exported ROC curves (left) and manipulation-family ROC-AUC comparison (right).}
+\label{fig:roc}
+\end{figure}
+Each manipulation family is compared against the same 140 originals. The fake counts are 139 for Deepfakes and 140 for each other family. CBAM improves ROC-AUC only on FaceSwap. NeuralTextures yields the lowest ROC-AUC for both models; these family comparisons reuse the real samples and are not statistically independent.
+\begin{table}[htbp]
+\centering\small
+\caption{Video ROC-AUC by manipulation family.}
+\label{tab:family}
+\begin{tabular}{lrr}\toprule
+Family & Xception & +CBAM\\\midrule
+Deepfakes & 0.9582 & 0.9467\\
+Face2Face & 0.9358 & 0.9358\\
+FaceSwap & 0.9430 & 0.9474\\
+NeuralTextures & 0.8550 & 0.8518\\\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Training history and computational cost}
+The highest recorded validation ROC-AUC occurs at epoch five for both models: 0.9182 for Xception and 0.9146 for CBAM. Their final training/validation losses are 0.4487/0.5261 and 0.4577/0.5076, respectively. This observation does not independently verify which checkpoint produced the exported test predictions.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.48\linewidth]{figures/full-20261222/xception_loss.png}\hfill
+\includegraphics[width=.48\linewidth]{figures/full-20261222/xception_cbam_loss.png}
+\caption{Exported training and validation loss curves: Xception (left), CBAM (right). The histories distinguish three head epochs and two fine-tuning epochs.}
+\end{figure}
+\begin{table}[htbp]
+\centering\small
+\caption{Reported total parameters, exported size and training time. Size units follow the export's MB label.}
+\label{tab:cost}
+\begin{tabular}{lrrr}\toprule
+Model & Parameters & Size (MB) & Time (s)\\\midrule
+Xception & 20,811,050 & 79.68 & 1424.5\\
++CBAM & 21,335,436 & 81.68 & 1444.4\\\bottomrule
+\end{tabular}
+\end{table}
+CBAM adds 524,386 parameters (2.52\%) and 19.9 seconds of reported training time (1.40\%). These timings are single-run measurements, not inference latency or a controlled speed benchmark.
+
+\subsection{Limitations and supporting records}
+All 26 exported files are retained as supporting records: configuration, frame manifest, preprocessing coverage, prediction tables, training histories, nine paper tables, the overall comparison, six plots and the export description. The primary metrics were independently recomputed from the supplied predictions. The original bootstrap summaries are retained as reported. The earlier 440-video frozen-backbone pilot remains archived separately; its three-seed, JPEG and Grad-CAM evidence is not evidence for this larger fine-tuned run. No new Grad-CAM, JPEG robustness, c40, Celeb-DF or channel-only/spatial-only results are present. A single seed, unavailable checkpoints and missing training details constrain reproducibility and generalization claims.
+
+\section{Conclusion}
+On 699 held-out FF++ c23 videos, Xception and Xception with CBAM both achieved 86.55\% accuracy. CBAM slightly increased F1 (0.9170 to 0.9173) while reducing ROC-AUC (0.9229 to 0.9204) and specificity. Paired source-pair bootstrap intervals include zero for all three tested metric differences. Thus the larger single-seed run supports effective in-domain discrimination but does not establish a benefit from attention. Additional training seeds, external dataset evaluation, robustness tests and separate channel/spatial ablations are needed before broader conclusions can be drawn.
+% Keep the last reference from spilling a single line onto a separate page.
+\setlength{\bibsep}{0.8em}
+\bibliography{sn-bibliography}
+\end{document}

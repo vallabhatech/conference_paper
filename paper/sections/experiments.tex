@@ -1,41 +1,20 @@
-\section{Experimental Setup}
-\subsection{Dataset and partitions}
-The c23 pilot sampled complete source pairs deterministically within the official FF++ c23 partitions. Each pair contributed two originals and two videos from each of Deepfakes, Face2Face, FaceSwap and NeuralTextures. Eligibility required at least three valid cached face images per video across all categories. The selected 24 training, eight validation and 12 test pairs contributed 240, 80 and 120 videos, respectively. Each retained video supplied four frames (1,760 total). The test set therefore contained 24 authentic and 96 manipulated videos.
+\section{Experimental Design}
+\subsection{Dataset and Partitioning}
+In this study, we use the c23 partition of the FaceForensics++ dataset. This partition consists of Original videos as well as Deepfakes, Face2Face, FaceSwap, and NeuralTextures for a total of 4,999 videos. We extraction 10 frames from each of the videos to yield a dataset of 49,990 frames. This dataset comprises 360 train, 70 validation, and 70 test source-pair videos. We confirm the separation of the source pairs through evaluation of the videos. We do not verify identity of individuals in the videos.
 
-Table~\ref{tab:datasets} gives the class counts for each partition.
-\begin{table}[H]
+\begin{table}[htbp]
 \centering\small
-\caption{FF++ c23 pilot by official partition.}
+\caption{Retained FF++ c23 samples in the completed run.}
 \label{tab:datasets}
-\begin{tabular}{lrrrr}
-\toprule
-Split & Real & Fake & Videos & Frames\\
-\midrule
-Train & 48 & 192 & 240 & 960\\
-Validation & 16 & 64 & 80 & 320\\
-Test & 24 & 96 & 120 & 480\\
-Total & 88 & 352 & 440 & 1760\\
-\bottomrule
+\begin{tabular}{lrrrr}\toprule
+Split & Real & Fake & Videos & Frames\\\midrule
+Train & 720 & 2880 & 3600 & 36000\\
+Validation & 140 & 560 & 700 & 7000\\
+Test & 140 & 559 & 699 & 6990\\
+Total & 1000 & 3999 & 4999 & 49990\\\bottomrule
 \end{tabular}
 \end{table}
-\subsection{Training and model selection}
-Both heads received identical spatial features from a frozen ImageNet-pretrained Xception at $192\times192$. Training used six epochs, batch size 32, learning rate $10^{-3}$ and real/fake cross-entropy weights of 2.5/0.625. Validation video ROC-AUC selected the checkpoint per run. Video scores averaged four frame probabilities and the decision threshold was 0.5. All three training seeds (42, 123 and 2026) used the same subset. Table~\ref{tab:training} summarizes the shared protocol.
-\begin{table}[H]
-\centering\small
-\caption{FF++ c23 training and inference configuration.}
-\label{tab:training}
-\begin{tabular}{ll}
-\toprule
-Setting & Value\\
-\midrule
-Input / frames per video & $192\times192$ / 4\\
-Backbone & Frozen Xception (ImageNet)\\
-Head epochs / batch size & 6 / 32\\
-Learning rate & $10^{-3}$\\
-Class weights (real / fake) & 2.5 / 0.625\\
-Training seeds & 42, 123, 2026\\
-Checkpoint selection & Validation video ROC-AUC\\
-Aggregation / threshold & Mean fake probability / 0.5\\
-\bottomrule
-\end{tabular}
-\end{table}
+Deepfakes video 842\_714 was removed from the manifest as we only detected face bounding boxes in two frames of the video. The test set currently comprises 139 Deepfakes videos and 140 videos each of the other four types. Face detector thresholds and checks were not recorded.
+
+\subsection{Training and evaluation protocol}
+Images were first resized to $299\times299$. For model training and data splitting seed 42 was used. Batch size of 8 was set. The first stage of model training frozen the layers of the model, after which the model was trained for an additional 2 epochs with all layers unfrozen. Weighting of the loss was set to 2.5 and 0.625 for real and fake images respectively. The evaluation metric on the test set is based on predicted fake images with value above 0.5. Models were written using PyTorch 2.14.1+cu130 with timm 1.0.32 library, and was run on a GPU Model Tesla T4. Further details of the layers unfrozen and the learning rates are given in the training notebook. No other dataset was evaluated.

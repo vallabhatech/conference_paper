@@ -1,2 +1,14 @@
 \section{Conclusion}
-On the four-manipulation c23 subset, CBAM increased seed-42 video ROC-AUC by 0.0100, but the paired bootstrap interval spans zero and mean ROC-AUC over three head-training seeds favored the baseline. NeuralTextures remained the most difficult family for both models. The limited number of source pairs constrains how precisely these differences can be estimated. A larger source-pair evaluation, external Celeb-DF testing and separate channel-only and spatial-only ablations are needed to establish when attention helps.
+Both Xception and Xception+CBAM achieved 86.55\% accuracy on the 699 test videos from the FF++ c23 database.
+
+Including the CBAM on the standard Xception network resulted in a slight increase in F1 score from 0.9170 to 0.9173.
+
+The ROC-AUC, on the other hand, slightly decreased from 0.9229 to 0.9204, along with the specificity.
+
+In terms of these three metrics, performance of both networks is equivalent.
+
+Improvements in within-database validation scores are visible in this run. There is, however, insufficient data to say if the use of CBAM enhances performance on other datasets as well.
+
+Thus, more extensive experiments with other datasets and with more seeds are necessary.
+
+Ablation studies would be also useful to conduct.

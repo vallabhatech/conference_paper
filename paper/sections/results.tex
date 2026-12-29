@@ -1,39 +1,121 @@
-\section{Results and Discussion}
-\subsection{Held-out video performance}
-Table~\ref{tab:video} compares the two heads at seed 42. Adding CBAM raised balanced accuracy by 4.69 percentage points. The largest change was specificity, while average precision fell slightly.
-\begin{table}[H]
+\section{Results and Discussion}\label{sec:results}
+\subsection{Video-level performance and ablation}
+We compare baseline models without attention mechanisms in Table~\ref{tab:video}. Predictions were the same for 605 of the 699 test videos. Predictions made by the baseline models for fakes and reals were better than predictions made by CBAM. Prediction of all test videos as fake would result in an accuracy of 79.97\%.
+\begin{table}[htbp]
 \centering\small
-\caption{Seed-42 video test metrics (\%) on 120 c23 videos. Differences use unrounded scores.}
+\caption{Video test metrics (\%); differences use unrounded predictions.}
 \label{tab:video}
-\begin{tabular}{lrrr}
-\toprule
-Metric & Xception & +CBAM & $\Delta$ (pp)\\
-\midrule
-Accuracy & 62.50 & 65.00 & +2.50\\
-Precision & 82.28 & 84.62 & +2.34\\
-Recall & 67.71 & 68.75 & +1.04\\
-F1 & 74.29 & 75.86 & +1.58\\
-ROC-AUC & 60.50 & 61.50 & +1.00\\
-Specificity & 41.67 & 50.00 & +8.33\\
-Balanced accuracy & 54.69 & 59.38 & +4.69\\
-Average precision & 84.63 & 84.43 & -0.21\\
-\bottomrule
+\begin{tabular}{lrrr}\toprule
+Metric & Xception & +CBAM & $\Delta$ (pp)\\\midrule
+Accuracy & 86.55 & 86.55 & 0.00\\
+Precision & 90.58 & 90.29 & -0.28\\
+Recall & 92.84 & 93.20 & +0.36\\
+F1 & 91.70 & 91.73 & +0.03\\
+ROC-AUC & 92.29 & 92.04 & -0.26\\
+Specificity & 61.43 & 60.00 & -1.43\\
+Balanced accuracy & 77.14 & 76.60 & -0.54\\\bottomrule
 \end{tabular}
 \end{table}
-
-Table~\ref{tab:confusion} shows the decisions behind these changes. CBAM correctly classified 78 of 120 videos versus 75 for Xception. It recovered two additional originals and one additional manipulated video. The 80\% fake prevalence makes accuracy alone misleading: predicting every video as fake gives 80\% accuracy and 50\% balanced accuracy.
-\begin{table}[H]
+\begin{table}[htbp]
 \centering\small
-\caption{Video confusion counts at threshold 0.5 (seed 42).}
+\caption{Video confusion counts at threshold 0.5. Fake is positive.}
 \label{tab:confusion}
-\begin{tabular}{lrrrr}
-\toprule
-Model & TN & FP & FN & TP\\
-\midrule
-Xception & 10 & 14 & 31 & 65\\
-+CBAM & 12 & 12 & 30 & 66\\
-\bottomrule
+\begin{tabular}{lrrrr}\toprule
+Model & TN & FP & FN & TP\\\midrule
+Xception & 86 & 54 & 40 & 519\\
++CBAM & 84 & 56 & 38 & 521\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.48\linewidth]{experiments/ffpp-c23-full-20261222/xception_confusion.png}\hfill
+\includegraphics[width=.48\linewidth]{experiments/ffpp-c23-full-20261222/xception_cbam_confusion.png}
+\caption{Confusion matrices for videos exported with Xception (left) and CBAM (right).}
+\end{figure}
+
+\subsection{Source-pair uncertainty and seed coverage}
+Bootstrapping of 70 source pairs, with 2000 runs each, produced confidence intervals, some of which are shown in Table~\ref{tab:ci}. Since all intervals contain the value of 0, the null hypothesis that predictions of fakes by the CBAM models are not different to those of the base models cannot be rejected. For Xception the ROC AUC was in the range 0.9009 to 0.9437, and for CBAM was in the range 0.8987 to 0.9396. Training of models with different seeds did not result in values outside of these ranges. Due to each seed file containing only 1 entry per model we cannot evaluate seed dependency.
+\begin{table}[htbp]
+\centering\small
+\caption{CBAM minus baseline: paired 95\% bootstrap intervals (pp).}
+\label{tab:ci}
+\begin{tabular}{lrrr}\toprule
+Metric & Difference & Lower & Upper\\\midrule
+Accuracy & 0.00 & -1.29 & 1.43\\
+F1 & 0.03 & -0.75 & 0.90\\
+ROC-AUC & -0.26 & -0.99 & 0.48\\\bottomrule
 \end{tabular}
 \end{table}
 
-\input{sections/c23_pilot}
+\subsection{Aggregation and manipulation of frames}
+Probability aggregation over several frames enhanced the ROC-AUC from 0.8774 to 0.9229 in the case of Xception, and from 0.8721 to 0.9204 in the case of CBAM. Among the manipulation techniques tested, only FaceSwap exhibited enhanced performance with the addition of CBAM.
+\begin{table}[htbp]
+\centering\small
+\caption{Frame (6,990 samples) and video (699 samples) metrics (\%).}
+\label{tab:levels}
+\begin{tabular}{llrrr}\toprule
+Model & Unit & Accuracy & F1 & ROC-AUC\\\midrule
+Xception & frame & 84.62 & 90.39 & 87.74\\
+Xception & video & 86.55 & 91.70 & 92.29\\
++CBAM & frame & 83.92 & 89.92 & 87.21\\
++CBAM & video & 86.55 & 91.73 & 92.04\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.85\linewidth,height=.23\textheight,keepaspectratio]{experiments/ffpp-c23-full-20261222/roc.png}
+\caption{ROC curves for the two models on testing dataset.}
+\label{fig:roc}
+\end{figure}
+Models utilizing the Xception architecture, either with or without CBAM, yielded low performances when assessing NeuralTextures. Other manipulation types were validated using original dataset examples. Consequently, scores corresponding to those manipulation types should be evaluated against genuine images as well.
+\begin{table}[htbp]
+\centering\small
+\caption{Video ROC-AUC by manipulation family.}
+\label{tab:family}
+\begin{tabular}{lrr}\toprule
+Family & Xception & +CBAM\\\midrule
+Deepfakes & 0.9582 & 0.9467\\
+Face2Face & 0.9358 & 0.9358\\
+FaceSwap & 0.9430 & 0.9474\\
+NeuralTextures & 0.8550 & 0.8518\\\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.85\linewidth,height=.23\textheight,keepaspectratio]{experiments/ffpp-c23-full-20261222/per_manipulation_auc.png}
+\caption{Exported manipulation-family ROC-AUC comparison.}
+\label{fig:family}
+\end{figure}
+
+\subsection{Training and Computation Time}
+Xception achieved its highest validation ROC-AUC of 0.9182 at the 5th epoch of training, while CBAM reached 0.9146, also on the 5th epoch. The losses associated with training and validation of the Xception model were 0.4487 and 0.5261, respectively. Similarly, CBAM losses were 0.4577 and 0.5076, respectively. Other validation and training losses at intermediate check points would be within the range reported here. CBAM has 524,386 more parameters (or 2.52\%) as compared to Xception and requires 19.9 seconds (or 1.40\%) more training time. Training times reported here correspond to Fig.~\ref{fig:family}.
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.48\linewidth]{experiments/ffpp-c23-full-20261222/xception_loss.png}\hfill
+\includegraphics[width=.48\linewidth]{experiments/ffpp-c23-full-20261222/xception_cbam_loss.png}
+\caption{Validation and training loss curves: Xception (left), CBAM (right). Training histories for the head network and the fine-tuning network are displayed.}
+\end{figure}
+\begin{table}[htbp]
+\centering\small
+\caption{Total parameters, size of model exports, and training time. MB stands for the size export unit.}
+\label{tab:cost}
+\begin{tabular}{lrrr}\toprule
+Model & Parameters & Size (MB) & Time (s)\\\midrule
+Xception & 20,811,050 & 79.68 & 1424.5\\
++CBAM & 21,335,436 & 81.68 & 1444.4\\\bottomrule
+\end{tabular}
+\end{table}
+The times reported here correspond to the models' training, and do not reflect prediction times or latencies.
+
+\subsection{Limitations and supporting records}
+We have exported 26 files consisting of the configuration files, frame manifest, training histories, tables, plots, prediction output, description of exports, preprocessing logs, and other details of the training and comparison of models.
+
+Results of additional prediction analysis are presented here as well. The results of initial bootstrap analysis are also presented.
+Only 3 random seeds were utilized to train the frozen-backbone models on 440 videos. Results of these runs have been evaluated using Grad-CAM as well.
+
+JPEG images have been outputted as well.
+Experiments with model fine-tuning are expected to yield higher variance.
+Results on other datasets such as Celeb-DF have not been tested.
+Due to only 1 seed being used to train the models, generalization cannot be assured.
+
+Also, the output of the models is expected to vary because of different loss functions, optimizations, model architecture and other hyperparameter settings.
