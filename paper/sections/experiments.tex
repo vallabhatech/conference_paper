@@ -1,6 +1,6 @@
 \section{Experimental Design}
 \subsection{Dataset and Partitioning}
-In this study, we use the c23 partition of the FaceForensics++ dataset. This partition consists of Original videos as well as Deepfakes, Face2Face, FaceSwap, and NeuralTextures for a total of 4,999 videos. We extraction 10 frames from each of the videos to yield a dataset of 49,990 frames. This dataset comprises 360 train, 70 validation, and 70 test source-pair videos. We confirm the separation of the source pairs through evaluation of the videos. We do not verify identity of individuals in the videos.
+We evaluate the c23 partition of FaceForensics++, containing Original, Deepfakes, Face2Face, FaceSwap, and NeuralTextures videos, for a total of 4,999 videos. Ten frames were selected from each video to create a frame-level dataset of 49,990 frames. The dataset is divided into 360 source-pair groups for training, 70 for validation, and 70 for testing. We verified separation of videos across splits but did not verify identity separation.
 
 \begin{table}[htbp]
 \centering\small
@@ -14,7 +14,7 @@ Test & 140 & 559 & 699 & 6990\\
 Total & 1000 & 3999 & 4999 & 49990\\\bottomrule
 \end{tabular}
 \end{table}
-Deepfakes video 842\_714 was removed from the manifest as we only detected face bounding boxes in two frames of the video. The test set currently comprises 139 Deepfakes videos and 140 videos each of the other four types. Face detector thresholds and checks were not recorded.
+Deepfakes video 842\_714 was removed because face detection succeeded in only two frames. The test set therefore contains 139 Deepfakes videos, 140 real videos, and 140 videos from each of the other three manipulation categories. Face detector thresholds and validation rules were not recorded.
 
 \subsection{Training and evaluation protocol}
-Images were first resized to $299\times299$. For model training and data splitting seed 42 was used. Batch size of 8 was set. The first stage of model training frozen the layers of the model, after which the model was trained for an additional 2 epochs with all layers unfrozen. Weighting of the loss was set to 2.5 and 0.625 for real and fake images respectively. The evaluation metric on the test set is based on predicted fake images with value above 0.5. Models were written using PyTorch 2.14.1+cu130 with timm 1.0.32 library, and was run on a GPU Model Tesla T4. Further details of the layers unfrozen and the learning rates are given in the training notebook. No other dataset was evaluated.
+Images were resized to $299\times299$. In the main 4,999-video experiment, data partitioning and training used seed 42 and batch size 8. Real samples were weighted by 2.5 and fake samples by 0.625. The classification head was trained for three epochs, followed by two epochs of fine-tuning with the backbone layers active. Test-set predictions were converted to binary decisions using a threshold of 0.5. The archived run records PyTorch 2.14.1+cu130, timm 1.0.32, and a Tesla T4 GPU. It does not provide the optimizer, learning rate, scheduler, or exact unfrozen layers. No other dataset was evaluated.

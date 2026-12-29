@@ -1,14 +1,10 @@
 \section{Conclusion}
-Both Xception and Xception+CBAM achieved 86.55\% accuracy on the 699 test videos from the FF++ c23 database.
+Both Xception and Xception+CBAM achieved 86.55\% accuracy on the 699 test videos in the FF++ c23 database.
 
-Including the CBAM on the standard Xception network resulted in a slight increase in F1 score from 0.9170 to 0.9173.
+Adding CBAM increased the F1 score slightly from 0.9170 to 0.9173.
 
-The ROC-AUC, on the other hand, slightly decreased from 0.9229 to 0.9204, along with the specificity.
+The ROC-AUC decreased slightly from 0.9229 to 0.9204, as did specificity.
 
-In terms of these three metrics, performance of both networks is equivalent.
+The paired bootstrap tests for accuracy, F1, and ROC-AUC showed confidence intervals containing zero. Within this test set, the performance of the baseline and CBAM models is therefore equivalent.
 
-Improvements in within-database validation scores are visible in this run. There is, however, insufficient data to say if the use of CBAM enhances performance on other datasets as well.
-
-Thus, more extensive experiments with other datasets and with more seeds are necessary.
-
-Ablation studies would be also useful to conduct.
+Evaluation on additional datasets is needed to draw broader conclusions about CBAM's performance. Ablation studies would also be useful.

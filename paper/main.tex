@@ -13,17 +13,20 @@
 \begin{document}
 \mainmatter
 \pagestyle{empty}
-\title{DeepFake Video Detection Using Attention-Based Convolutional Neural Network}
-\titlerunning{Attention-Based Deepfake Video Detection}
+\title{Xception With Attention for Deepfake Detection}
+\titlerunning{Xception with Attention for Deepfake Detection}
 \author{S. Harivallabha Sai\inst{1} \and G. Shruthi\inst{1} \and D. Sohan\inst{1} \and Ch. Bhavani\inst{1}}
 \authorrunning{S. Harivallabha Sai et al.}
 \institute{CVR College of Engineering (Affiliated to JNTUH), Hyderabad, India\\
-\email{vallabha1243@gmail.com}}
+\email{vallabha1243@gmail.com}\\
+\email{guvalashruthi@gmail.com}\\
+\email{dsohan9999@gmail.com}\\
+\email{chbhavani99@gmail.com}}
 
 \maketitle
 
 \begin{abstract}
-In this study we employ the Xception model on the c23 subset of FaceForensics++ dataset. This is done with the incorporation of channel and spatial attention mechanisms on the standard model, and also on the model with no such mechanisms. We analyzed a total of 4,999 videos containing 49,990 frames with 4 types of manipulations. The classification accuracy on the test set of 699 videos, for both the models was found to be 86.55\%. For the Xception model the ROC-AUC score is 0.9229 with an F1 score of 0.9170, and for the Xception model with CBAM the ROC-AUC is 0.9204 and F1 score is 0.9173. Pairwise source-pair bootstrap tests show no improvement in performance on any of the metrics (accuracy, ROC-AUC and F1 scores) of both the models. The manipulation Neural-Textures was the hardest to classify. Average of frame level classification scores slightly improves ROC-AUC for some manipulation types. Generalizability of attention module is constrained as we have used single seed models in this work.
+This paper evaluates the Xception model enhanced with channel and spatial attention modules on the c23 partition of the FaceForensics++ dataset. The dataset contains 4,999 videos and 49,990 frames representing four types of facial manipulation. On the test partition of 699 videos, both models achieved 86.55\% accuracy. Xception achieved an F1 score of 0.9170 and ROC-AUC of 0.9229, while Xception with CBAM achieved an F1 score of 0.9173 and ROC-AUC of 0.9204. No significant difference was observed for accuracy, F1, or ROC-AUC across source pairs in the bootstrap test. NeuralTextures was the hardest manipulation for both models to classify. Averaging frame-level probabilities produced slightly improved results for some manipulated conditions. Generalizability of the attention-based model is limited because only one seed was used in the quantitative analysis.
 \keywords{deepfake detection, attention mechanisms, CBAM, video forensics, media authentication}
 \end{abstract}
 
